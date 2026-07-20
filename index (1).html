@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NoirLabs Editing — Cut in the Dark</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root{
+    --bg:#0a0a0b;
+    --bg-alt:#141416;
+    --bg-card:#101012;
+    --text:#eeeae2;
+    --text-dim:#8c8a86;
+    --accent-gold:#c9a24b;
+    --accent-red:#b23a32;
+    --line:#2a2a2c;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  html{scroll-behavior:smooth;}
+
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+  }
+
+  ::selection{background:var(--accent-gold); color:#0a0a0b;}
+
+  .mono{font-family:'JetBrains Mono',monospace;}
+
+  h1,h2,h3,.display{
+    font-family:'Bebas Neue',sans-serif;
+    letter-spacing:.03em;
+    font-weight:400;
+    line-height:0.95;
+  }
+
+  a{color:inherit; text-decoration:none;}
+
+  /* ---------- Grain overlay ---------- */
+  .grain{
+    position:fixed; inset:0; pointer-events:none; z-index:50;
+    opacity:.05; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- Venetian blind stripes (signature) ---------- */
+  .blinds{
+    position:absolute; inset:0;
+    background:repeating-linear-gradient(
+      100deg,
+      rgba(201,162,75,0.07) 0px,
+      rgba(201,162,75,0.07) 2px,
+      transparent 2px,
+      transparent 34px
+    );
+    pointer-events:none;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:fixed; top:0; left:0; right:0; z-index:40;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:20px 5vw;
+    background:linear-gradient(to bottom, rgba(10,10,11,0.9), transparent);
+  }
+  .brand-mark{font-family:'Bebas Neue'; font-size:22px; letter-spacing:.08em;}
+  .brand-mark span{color:var(--accent-gold);}
+  .rec{
+    display:flex; align-items:center; gap:8px;
+    font-family:'JetBrains Mono'; font-size:11px; color:var(--text-dim);
+    letter-spacing:.05em;
+  }
+  .rec-dot{width:7px;height:7px;border-radius:50%;background:var(--accent-red); animation:pulse 1.8s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.25;}}
+  .topbar-right{display:flex; align-items:center; gap:22px;}
+  .book-btn{
+    font-family:'JetBrains Mono'; font-size:11px; letter-spacing:.06em; text-transform:uppercase;
+    padding:9px 16px; border:1px solid var(--accent-gold); color:var(--accent-gold);
+    transition:.25s;
+  }
+  .book-btn:hover{background:var(--accent-gold); color:#0a0a0b;}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative; min-height:100vh;
+    display:flex; flex-direction:column; justify-content:center;
+    padding:0 5vw;
+    background:radial-gradient(ellipse at 50% 30%, #17171a 0%, #0a0a0b 65%);
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono'; font-size:12px; color:var(--accent-gold);
+    letter-spacing:.25em; text-transform:uppercase; margin-bottom:22px;
+  }
+  .hero h1{
+    font-size:clamp(56px, 12vw, 160px);
+    color:var(--text);
+  }
+  .hero h1 em{font-style:normal; color:var(--accent-gold);}
+  .hero-sub{
+    max-width:560px; margin-top:26px;
+    color:var(--text-dim); font-size:17px; line-height:1.6;
+  }
+  .hero-cta{
+    margin-top:44px; display:flex; gap:18px; flex-wrap:wrap;
+  }
+  .btn{
+    font-family:'JetBrains Mono'; font-size:12px; letter-spacing:.08em;
+    padding:14px 26px; border:1px solid var(--line); text-transform:uppercase;
+    transition:.25s;
+  }
+  .btn:hover{border-color:var(--accent-gold); color:var(--accent-gold);}
+  .btn.solid{background:var(--accent-gold); color:#0a0a0b; border-color:var(--accent-gold);}
+  .btn.solid:hover{opacity:.85; color:#0a0a0b;}
+
+  .hero-scroll{
+    position:absolute; bottom:40px; left:5vw;
+    font-family:'JetBrains Mono'; font-size:11px; color:var(--text-dim);
+    display:flex; align-items:center; gap:10px;
+  }
+  .hero-scroll .bar{width:1px;height:36px;background:var(--line); position:relative; overflow:hidden;}
+  .hero-scroll .bar::after{
+    content:''; position:absolute; top:-100%; left:0; width:100%; height:100%;
+    background:var(--accent-gold); animation:scrollbar 1.8s infinite;
+  }
+  @keyframes scrollbar{ to{top:100%;} }
+
+  /* ---------- Timeline nav (signature structural device) ---------- */
+  .timeline-nav{
+    position:sticky; top:0; z-index:30;
+    background:var(--bg); border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+    display:flex; overflow-x:auto;
+  }
+  .timeline-nav a{
+    font-family:'JetBrains Mono'; font-size:11px; color:var(--text-dim);
+    padding:14px 22px; border-right:1px solid var(--line); white-space:nowrap;
+    display:flex; flex-direction:column; gap:4px; min-width:max-content;
+  }
+  .timeline-nav a .tc{color:var(--accent-gold); font-size:10px;}
+  .timeline-nav a:hover{color:var(--text); background:var(--bg-alt);}
+
+  section{padding:120px 5vw;}
+  .section-head{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    border-bottom:1px solid var(--line); padding-bottom:24px; margin-bottom:56px;
+    flex-wrap:wrap; gap:16px;
+  }
+  .section-head h2{font-size:clamp(38px,6vw,64px);}
+  .section-num{font-family:'JetBrains Mono'; font-size:12px; color:var(--accent-gold);}
+  .section-desc{max-width:420px; color:var(--text-dim); font-size:14px; line-height:1.6;}
+
+  /* ---------- Work grid ---------- */
+  .grid{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr));
+    gap:36px;
+  }
+  .grid.featured{
+    grid-template-columns:repeat(auto-fit,minmax(440px,1fr));
+    gap:40px;
+  }
+  .grid.featured .card-frame{aspect-ratio:16/9;}
+  .card{
+    background:var(--bg-card); border:1px solid var(--line);
+    display:flex; flex-direction:column; overflow:hidden;
+    transition:.3s ease; position:relative;
+  }
+  .card:hover{
+    border-color:var(--accent-gold); transform:translateY(-6px);
+  }
+  .badge{
+    position:absolute; top:14px; left:14px; z-index:5;
+    font-family:'JetBrains Mono'; font-size:10px; letter-spacing:.08em;
+    padding:5px 10px; text-transform:uppercase;
+  }
+  .badge.new{background:var(--accent-gold); color:#0a0a0b;}
+  .badge.long{background:#0a0a0b; border:1px solid var(--accent-gold); color:var(--accent-gold);}
+  .card-frame{
+    position:relative; aspect-ratio:16/9; background:#000; border-bottom:1px solid var(--line);
+  }
+  .card-frame iframe, .card-frame video{width:100%; height:100%; border:0; display:block;}
+  .card-frame.empty{
+    display:flex; align-items:center; justify-content:center;
+    color:var(--text-dim); font-family:'JetBrains Mono'; font-size:11px; text-align:center; padding:20px;
+    background:repeating-linear-gradient(45deg, #0d0d0e, #0d0d0e 10px, #111113 10px, #111113 20px);
+  }
+  .card-body{padding:22px 24px 26px;}
+  .card-tc{font-family:'JetBrains Mono'; font-size:11px; color:var(--accent-gold); letter-spacing:.05em;}
+  .card h3{font-size:26px; margin-top:8px;}
+  .card p{color:var(--text-dim); font-size:13.5px; margin-top:8px; line-height:1.55;}
+  .card-link{
+    display:inline-block; margin-top:16px; font-family:'JetBrains Mono'; font-size:11px;
+    color:var(--text); border-bottom:1px solid var(--accent-gold); padding-bottom:2px;
+  }
+  .card-link:hover{color:var(--accent-gold);}
+
+  /* ---------- What we cut (services derived from work) ---------- */
+  .cutlist{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:0;
+    border-top:1px solid var(--line);
+  }
+  .cutlist div{
+    padding:28px 8px 28px 0; border-bottom:1px solid var(--line);
+  }
+  .cutlist .tc{font-family:'JetBrains Mono'; font-size:11px; color:var(--accent-gold);}
+  .cutlist h3{font-size:24px; margin-top:10px;}
+  .cutlist p{color:var(--text-dim); font-size:13px; margin-top:8px; line-height:1.5;}
+
+  /* ---------- Channel showcase ---------- */
+  .channel-wrap{
+    display:grid; grid-template-columns:1fr 1fr; gap:60px; align-items:center;
+  }
+  .channel-info h3{font-size:clamp(34px,5vw,52px); margin-bottom:16px;}
+  .channel-info p{color:var(--text-dim); font-size:15px; line-height:1.65; max-width:440px;}
+  .channel-stats{
+    display:flex; gap:0; margin:34px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  }
+  .stat{padding:22px 30px 22px 0; border-right:1px solid var(--line); margin-right:30px;}
+  .stat:last-child{border-right:none; margin-right:0;}
+  .stat .num{font-family:'Bebas Neue'; font-size:48px; color:var(--accent-gold); line-height:1;}
+  .stat .lbl{font-family:'JetBrains Mono'; font-size:10px; color:var(--text-dim); letter-spacing:.12em; text-transform:uppercase; margin-top:6px;}
+
+  /* ---------- Contact / outro ---------- */
+  .outro{
+    background:var(--bg-alt); text-align:left; position:relative; overflow:hidden;
+  }
+  .outro h2{font-size:clamp(44px,9vw,110px);}
+  .outro-sub{color:var(--text-dim); max-width:520px; margin-top:20px; font-size:16px; line-height:1.6;}
+  .outro-links{display:flex; gap:16px; margin-top:44px; flex-wrap:wrap;}
+  .contact-grid{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:0; margin-top:56px; border-top:1px solid var(--line);
+  }
+  .contact-grid > div{
+    padding:26px 20px 26px 0; border-bottom:1px solid var(--line);
+  }
+  .contact-grid .lbl{
+    font-family:'JetBrains Mono'; font-size:10px; color:var(--accent-gold);
+    letter-spacing:.14em; text-transform:uppercase; margin-bottom:10px;
+  }
+  .contact-grid a, .contact-grid span.line{
+    display:block; font-family:'JetBrains Mono'; font-size:14px; color:var(--text);
+    margin-top:6px;
+  }
+  .contact-grid a:hover{color:var(--accent-gold);}
+
+  footer{
+    padding:30px 5vw; border-top:1px solid var(--line);
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:'JetBrains Mono'; font-size:11px; color:var(--text-dim); flex-wrap:wrap; gap:10px;
+  }
+
+  @media(max-width:640px){
+    section{padding:80px 6vw;}
+    .topbar{padding:16px 6vw;}
+  }
+
+  @media(max-width:860px){
+    .channel-wrap{grid-template-columns:1fr;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .rec-dot, .hero-scroll .bar::after{animation:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<div class="topbar">
+  <div class="brand-mark">NOIR<span>LABS</span> EDITING</div>
+  <div style="display:flex; align-items:center; gap:22px;">
+    <div class="rec"><span class="rec-dot"></span>PORTFOLIO — REC</div>
+    <a class="btn solid" style="padding:10px 18px;" href="https://www.instagram.com/noirlabs_editing" target="_blank" rel="noopener">Book a cut</a>
+  </div>
+</div>
+
+<section class="hero">
+  <div class="blinds"></div>
+  <div class="eyebrow mono">// social & short-form video editing studio</div>
+  <h1>CUT IN<br>THE <em>DARK</em>.</h1>
+  <p class="hero-sub">NoirLabs Editing shapes raw footage into highlight reels, shorts, and story-driven edits — sports highlights, AI-built videos, anime cuts, and everything in between. Every project below is unlisted, unfiltered, straight from the timeline.</p>
+  <div class="hero-cta">
+    <a class="btn solid" href="#work">View the reel</a>
+    <a class="btn" href="https://www.instagram.com/noirlabs_editing" target="_blank" rel="noopener">Book on Instagram</a>
+  </div>
+  <div class="hero-scroll mono"><div class="bar"></div>SCROLL</div>
+</section>
+
+<nav class="timeline-nav">
+  <a href="#work"><span class="tc">00:00:00</span>SHORT-FORM</a>
+  <a href="#longform"><span class="tc">00:00:45</span>LONG-FORM</a>
+  <a href="#cutlist"><span class="tc">00:01:12</span>WHAT WE CUT</a>
+  <a href="#channel"><span class="tc">00:02:40</span>CHANNEL</a>
+  <a href="#contact"><span class="tc">00:03:55</span>CONTACT</a>
+</nav>
+
+<section id="work">
+  <div class="section-head">
+    <div>
+      <div class="section-num mono">SEQUENCE / 01</div>
+      <h2>Short-Form Work</h2>
+    </div>
+    <p class="section-desc">Fresh cuts and client favorites — Reels and Shorts built for the scroll, sound off.</p>
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <div class="badge new">New</div>
+      <div class="card-frame">
+        <iframe src="https://drive.google.com/file/d/1r4MmBKtqTstw4FXGFA3N47j0eVeeQ2-a/preview" allow="autoplay" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_01 — SHORT-FORM</div>
+        <h3>Scroll-Stop Cut</h3>
+        <p>A fast, hook-first edit built to stop the scroll in the first second.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="badge new">New</div>
+      <div class="card-frame">
+        <iframe src="https://drive.google.com/file/d/1ISxG6ve91MLYFWJFiqLkowjYr2Jm0iyT/preview" allow="autoplay" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_02 — SHORT-FORM</div>
+        <h3>Client Reel</h3>
+        <p>A recent client edit — tight pacing, clean transitions, built for engagement.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="badge new">New</div>
+      <div class="card-frame">
+        <iframe src="https://drive.google.com/file/d/1qJV_2hDKQxMN3W5nbpaCgJk2QLOV8fe3/preview" allow="autoplay" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_03 — SHORT-FORM</div>
+        <h3>Client Reel</h3>
+        <p>Another client short — sound-synced cuts built for retention.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="badge new">New</div>
+      <div class="card-frame">
+        <iframe src="https://www.youtube.com/embed/RT-5xUr4_eo" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_04 — SHORTS</div>
+        <h3>Channel Short</h3>
+        <p>A fresh cut from the shorts feed — quick, punchy, built for the loop.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="badge new">New</div>
+      <div class="card-frame">
+        <iframe src="https://www.youtube.com/embed/P6Ddmr9V0FU" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_05 — SHORTS</div>
+        <h3>Channel Short</h3>
+        <p>Another recent short — same eye, sharpened technique.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="badge new">New</div>
+      <div class="card-frame">
+        <iframe src="https://www.youtube.com/embed/C7kkOZkPNAA" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_06 — SHORTS</div>
+        <h3>Channel Short</h3>
+        <p>Latest addition to the feed — fast cuts, tight sound sync.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-frame">
+        <iframe src="https://drive.google.com/file/d/1nUyWQK8LfYeH1ZT1UvhCSHyIXdqlPKc1/preview" allow="autoplay" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_07 — DEMO REEL</div>
+        <h3>Short-Form Demo</h3>
+        <p>A client-facing demo reel built to show range across short-form pacing and style.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-frame">
+        <iframe src="https://drive.google.com/file/d/1iBUD6ebaqcI0i-vzqL23spe7lfx4oAbO/preview" allow="autoplay" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_08 — MOVIE EDITS</div>
+        <h3>Movie Clips &amp; Captions</h3>
+        <p>Captioned movie-clip edits, cut for pacing and readability on mobile.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-frame">
+        <iframe src="https://drive.google.com/file/d/1kPcaykQxXl9ZsfnPkPqmUu51pRrmTKvc/preview" allow="autoplay" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_09 — AI-GENERATED</div>
+        <h3>AI Video Reel</h3>
+        <p>Built from scratch using AI-generated footage, edited and assembled in-house end to end.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-frame">
+        <iframe src="https://www.youtube.com/embed/inLBca6Y_9o" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_10 — ANIME EDIT</div>
+        <h3>Anime Short</h3>
+        <p>A personal anime edit from our own channel — sound-synced cuts and motion effects.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-frame">
+        <iframe src="https://www.youtube.com/embed/OIVpux8zgoQ" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_11 — PERSONAL</div>
+        <h3>Sony Short</h3>
+        <p>A personal short project, shot and cut solo — from own channel.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-frame">
+        <iframe src="https://www.youtube.com/embed/SoMhEDY09c8" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_12 — SHORTS</div>
+        <h3>Channel Short</h3>
+        <p>A short-form cut from the channel — trimmed for pace and sound sync.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-frame">
+        <iframe src="https://www.youtube.com/embed/rF7cscHPuYQ" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_13 — SHORTS</div>
+        <h3>Channel Short</h3>
+        <p>Another cut from the channel's shorts feed — built for the scroll.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-frame">
+        <iframe src="https://www.youtube.com/embed/d4c9G7csCDc" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_14 — SHORTS</div>
+        <h3>Channel Short</h3>
+        <p>A third short from the feed — same eye, different cut.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-frame">
+        <iframe src="https://drive.google.com/file/d/1rGgtN-yTTW7pTGAKmr_p6asqfRAcl6w9/preview" allow="autoplay" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">CLIP_15 — SPORTS</div>
+        <h3>FIFA Highlights</h3>
+        <p>Fast-cut match highlights, synced to impact and tempo — built for the scroll.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section id="longform">
+  <div class="section-head">
+    <div>
+      <div class="section-num mono">SEQUENCE / 02</div>
+      <h2>Long-Form Work</h2>
+    </div>
+    <p class="section-desc">Full-length edits built to hold attention across a longer runtime — for clients who need more than a 60-second cut.</p>
+  </div>
+
+  <div class="grid featured">
+
+    <div class="card">
+      <div class="badge long">Long-Form</div>
+      <div class="card-frame">
+        <iframe src="https://drive.google.com/file/d/1jKSDkduEA7pI3rlQt4pAd87XEZgIUBLY/preview" allow="autoplay" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">LONG_01 — FULL EDIT</div>
+        <h3>Long-Form Edit</h3>
+        <p>A complete long-form edit — paced for a full narrative arc rather than a quick hook, built to keep viewers watching start to finish.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="badge long">Long-Form</div>
+      <div class="card-frame">
+        <iframe src="https://drive.google.com/file/d/1pJzXKbW7YBN2U1M1Dl_Us0r3KQNsKAc0/preview" allow="autoplay" allowfullscreen></iframe>
+      </div>
+      <div class="card-body">
+        <div class="card-tc mono">LONG_02 — FULL EDIT</div>
+        <h3>Long-Form Edit</h3>
+        <p>A second long-form example — demonstrating pacing and structure across an extended runtime.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section id="cutlist">
+  <div class="section-head">
+    <div>
+      <div class="section-num mono">SEQUENCE / 03</div>
+      <h2>What We Cut</h2>
+    </div>
+    <p class="section-desc">Two lanes, both built from the same timeline — short-form cuts made for the scroll, and long-form edits made to hold attention.</p>
+  </div>
+  <div class="cutlist">
+    <div>
+      <div class="tc mono">A</div>
+      <h3>Short-Form Edits</h3>
+      <p>Reels, shorts, and highlight cuts — tight pacing, sync'd to impact and tempo, built to stop the scroll.</p>
+    </div>
+    <div>
+      <div class="tc mono">B</div>
+      <h3>Long-Form Edits</h3>
+      <p>Full-length videos and story-driven cuts — paced for sit-down viewing, not a swipe-away.</p>
+    </div>
+    <div>
+      <div class="tc mono">C</div>
+      <h3>Captioned &amp; Highlight Cuts</h3>
+      <p>Burned-in captions and scoreboard-ready highlight sync, applied across both short and long formats.</p>
+    </div>
+    <div>
+      <div class="tc mono">D</div>
+      <h3>AI-Built Video</h3>
+      <p>End-to-end edits assembled from AI-generated footage — concept to final cut, short or long.</p>
+    </div>
+  </div>
+</section>
+
+<section id="channel">
+  <div class="section-head">
+    <div>
+      <div class="section-num mono">SEQUENCE / 04</div>
+      <h2>The Channel</h2>
+    </div>
+    <p class="section-desc">Where the personal edits live — anime cuts, shorts, and experiments, uncut.</p>
+  </div>
+
+  <div class="channel-info" style="max-width:640px;">
+    <div class="card-tc mono">@YAANYEAGER</div>
+    <h3>YaanYeager</h3>
+    <p>The channel behind the personal edits — anime cuts, shorts, and experiments made outside of client work. Same eye, no brief. The numbers below are proof the technique holds up outside paid work too.</p>
+
+    <div class="channel-stats">
+      <div class="stat">
+        <div class="num">1.2K</div>
+        <div class="lbl">Subscribers</div>
+      </div>
+      <div class="stat">
+        <div class="num">400K</div>
+        <div class="lbl">Total Views</div>
+      </div>
+      <div class="stat">
+        <div class="num">Shorts</div>
+        <div class="lbl">Primary Format</div>
+      </div>
+    </div>
+
+    <a class="btn solid" href="https://www.youtube.com/@YaanYeager/featured" target="_blank" rel="noopener">Visit the channel</a>
+  </div>
+</section>
+
+<section class="outro" id="contact">
+  <div class="section-head" style="border-color:var(--line);">
+    <div>
+      <div class="section-num mono">SEQUENCE / 05</div>
+    </div>
+  </div>
+  <h2>LET'S CUT<br>SOMETHING.</h2>
+  <p class="outro-sub">Got footage that needs a story? Reach out and we'll get it on the timeline.</p>
+  <div class="outro-links">
+    <a class="btn solid" href="https://www.instagram.com/noirlabs_editing" target="_blank" rel="noopener">Instagram — @noirlabs_editing</a>
+    <a class="btn" href="https://www.youtube.com/@YaanYeager/shorts" target="_blank" rel="noopener">YouTube — @YaanYeager</a>
+  </div>
+
+  <div class="contact-grid">
+    <div>
+      <div class="lbl">WhatsApp</div>
+      <a href="https://wa.me/917292019525" target="_blank" rel="noopener">+91 72920 19525</a>
+      <a href="https://wa.me/918826635981" target="_blank" rel="noopener">+91 88266 35981</a>
+    </div>
+    <div>
+      <div class="lbl">Telegram</div>
+      <a href="https://t.me/+917292019525" target="_blank" rel="noopener">+91 72920 19525</a>
+      <a href="https://t.me/+918826635981" target="_blank" rel="noopener">+91 88266 35981</a>
+    </div>
+    <div>
+      <div class="lbl">Email</div>
+      <a href="mailto:aayanshamsi@gmail.com">aayanshamsi@gmail.com</a>
+      <a href="mailto:Noirlabs@gmail.com">Noirlabs@gmail.com</a>
+    </div>
+    <div>
+      <div class="lbl">Discord</div>
+      <span class="line">yannyeager</span>
+      <span class="line">ateeb_16</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div>© NOIRLABS EDITING — <span id="year"></span></div>
+  <div class="mono">FRAME RATE 24FPS · SHOT ON TIMELINE</div>
+</footer>
+
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+
+</body>
+</html>
